@@ -48,11 +48,11 @@ export default function DashboardPage() {
 
   return (
     <>
-      <div className="page-header">
+      <div className="page-header workspace-header">
         <div className="flex items-center justify-between page-header-row">
           <div>
-            <div className="page-title">Сводка</div>
-            <div className="page-sub mono">// обзор инфраструктуры</div>
+            <h1 className="page-title">Сводка</h1>
+            <p className="workspace-caption">Состояние серверов, доступ клиентов и трафик</p>
           </div>
           <div className="flex gap-8 page-header-actions">
             <button className="btn btn-outline" onClick={probe} disabled={probing}
@@ -63,40 +63,25 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      <div className="page-body" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        {error && <div className="notice notice-error">{error}</div>}
-
-        {/* Плитки: то, на что смотрят первым делом. Ведут туда, где этим управляют. */}
-        <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 12, alignItems: 'start' }}>
-          <Tile label="Серверы" title="Перейти к списку серверов" value={servers.length} to="/servers"
-            sub={servers.some(s => s.stale) ? '⚠ есть не отвечающие' : 'все отвечают'}
-            warn={servers.some(s => s.stale)} />
-          <Tile label="Протоколы" title="Запущенные и всего установленные VPN-протоколы. Открыть список серверов"
-            value={`${protocols.running} / ${protocols.total}`} to="/servers"
-            sub="запущено / всего" warn={protocols.running < protocols.total} />
-          <Tile label="Клиенты" value={clients.total}
-            sub={`${clients.online} онлайн · ${clients.activeToday} за сутки`}
-            accent={clients.online > 0} />
-          <Tile label="Пользователи" title="Учётные записи панели. Открыть управление пользователями"
-            value={users.total} to="/users"
-            sub={`${users.admins} admin · ${users.regular} user`} />
-          <Tile label="Трафик сегодня" value={formatBytes(todayTotal)}
-            sub={`за неделю ${formatBytes(weekTotal)}`} />
-          <Tile label="Подписки" value={subscriptions} to="/subscriptions" sub="Clash / FLClash"
-            title="Выданные ссылки-подписки. Открыть управление подписками" />
-          {/* Хранилище — тоже показатель состояния, и в общем ряду оно перестаёт
-              висеть отдельной строкой в подвале. Дата первого снимка убрана в
-              подсказку: в плитке важна не она, а что ретеншен работает. */}
-          <Tile label="Хранилище" value={formatBytes(storage.dbBytes)}
-            sub={`${storage.statsRows.toLocaleString('ru-RU')} снимков · ${storage.retentionDays} дн.`}
-            title={storage.oldestSnapshotAt
-              ? `Снимки статистики с ${new Date(storage.oldestSnapshotAt * 1000).toLocaleDateString('ru-RU')}, хранятся ${storage.retentionDays} дней`
-              : 'Снимков статистики пока нет'} />
-        </div>
-
+      <div className="page-body workspace-body dashboard-workspace">
+        {error && <div className="notice notice-error" role="alert">{error}</div>}
         <Alerts data={data} />
 
-        <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 16, alignItems: 'start' }}>
+        {/* Плитки: то, на что смотрят первым делом. Ведут туда, где этим управляют. */}
+        <div className="dashboard-metrics">
+          <Tile label="Серверы" title="Перейти к списку серверов" value={servers.length} to="/servers"
+            sub={servers.length ? (servers.some(s => s.stale) ? 'Есть не отвечающие' : 'Нет предупреждений') : 'Серверы ещё не добавлены'}
+            warn={servers.some(s => s.stale)} />
+          <Tile label="VPN-клиенты" value={clients.total} to="/clients"
+            sub={`${clients.online} онлайн · ${clients.activeToday} за сутки`}
+            accent={clients.online > 0} />
+          <Tile label="Истекают за 7 дней" value={clients.expiringSoon} to="/clients?status=expiring"
+            sub={`${clients.suspended} приостановлено`} warn={clients.expiringSoon > 0} />
+          <Tile label="Трафик сегодня" value={formatBytes(todayTotal)}
+            sub={`за неделю ${formatBytes(weekTotal)}`} />
+        </div>
+
+        <div className="dashboard-panels">
           <div className="card">
             <div className="flex items-center justify-between" style={{ marginBottom: 12, gap: 8 }}>
               <span className="input-label" style={{ margin: 0 }}>Трафик за 14 дней</span>
@@ -114,7 +99,7 @@ export default function DashboardPage() {
                 {protocols.byType.map(p => (
                   <div key={p.type} className="flex items-center justify-between" style={{ gap: 8 }}>
                     <span style={{ fontSize: 13 }}>
-                      {PROTOCOL_ICONS[p.type]} {PROTOCOL_NAMES[p.type]}
+                      {PROTOCOL_ICONS[p.type]} {p.type === 'awg2' ? 'AmneziaWG' : PROTOCOL_NAMES[p.type]}
                     </span>
                     <span className="mono text-muted" style={{ fontSize: 11 }}>
                       {p.count} шт · {p.clients} клиентов
@@ -126,7 +111,7 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 16, alignItems: 'start' }}>
+        <div className="dashboard-panels">
           <div className="card">
             <div className="input-label" style={{ marginBottom: 12 }}>Серверы</div>
             {servers.length === 0 ? (
@@ -162,6 +147,12 @@ export default function DashboardPage() {
           </div>
         </div>
 
+        <div className="dashboard-meta">
+          <Link to="/servers">Протоколы <strong>{protocols.running} / {protocols.total}</strong></Link>
+          <Link to="/users">Пользователи <strong>{users.total}</strong></Link>
+          <Link to="/subscriptions">Подписки <strong>{subscriptions}</strong></Link>
+          <span>База <strong>{formatBytes(storage.dbBytes)}</strong> · хранение {storage.retentionDays} дн.</span>
+        </div>
       </div>
     </>
   );
@@ -259,15 +250,12 @@ interface TileProps {
 
 function Tile({ label, value, sub, warn, accent, to, title }: TileProps) {
   const body = (
-    <div className="card" style={{ padding: 14, height: '100%' }} title={title}>
-      <div className="mono text-muted" style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+    <div className="card dashboard-metric" title={title}>
+      <div className="dashboard-metric-label">
         {label}
       </div>
-      <div style={{
-        fontSize: 24, fontWeight: 700, marginTop: 4, lineHeight: 1.1,
-        color: warn ? 'var(--danger, #e5534b)' : accent ? 'var(--accent)' : undefined,
-      }}>{value}</div>
-      {sub && <div className="mono text-muted" style={{ fontSize: 10, marginTop: 4 }}>{sub}</div>}
+      <div className="dashboard-metric-value" data-tone={warn ? 'warning' : accent ? 'accent' : 'default'}>{value}</div>
+      {sub && <div className="dashboard-metric-description">{sub}</div>}
     </div>
   );
   if (!to) return body;
@@ -297,10 +285,10 @@ function Alerts({ data }: { data: DashboardSummary }) {
       ? `На ${noDns.length} серв. не установлен AmneziaDNS (${noDns.map(s => s.name).join(', ')}) — клиенты WG/AWG ходят на публичный DNS`
       : '',
     clients.suspended > 0
-      ? `${clients.suspended} клиентов приостановлены по суточному лимиту — вернутся сами с началом новых суток`
+      ? `Приостановленные профили: ${clients.suspended}`
       : '',
     clients.expiringSoon > 0
-      ? `${clients.expiringSoon} клиентов истекают в ближайшие сутки и будут удалены`
+      ? `Профили с истечением срока в ближайшие 7 дней: ${clients.expiringSoon}`
       : '',
     clients.orphaned > 0
       ? `${clients.orphaned} клиентов без владельца (импортированы или остались от удалённых пользователей)`

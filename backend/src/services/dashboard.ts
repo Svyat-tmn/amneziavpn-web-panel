@@ -138,7 +138,7 @@ export function isOnline(lastHandshake: number | undefined, nowSec: number): boo
 const ONLINE_WINDOW_SEC = 180;   // как в статистике клиента: 3 минуты от handshake
 const TRAFFIC_DAYS = 14;
 const TOP_CLIENTS = 5;
-const EXPIRING_SOON_SEC = 24 * HOUR;
+const EXPIRING_SOON_SEC = 7 * 24 * HOUR;
 // Опрос идёт раз в минуту; три пропуска подряд — уже повод показать протокол
 // как «не отвечает», а не мигать на каждой сетевой икоте.
 const STALE_POLL_SEC = 5 * 60;
@@ -285,10 +285,10 @@ export function buildDashboard(nowSec: number = Math.floor(Date.now() / 1000)): 
     SELECT COUNT(*) AS total,
            SUM(CASE WHEN suspended_at IS NOT NULL THEN 1 ELSE 0 END) AS suspended,
            SUM(CASE WHEN expires_at IS NOT NULL OR daily_limit_bytes > 0 THEN 1 ELSE 0 END) AS with_limits,
-           SUM(CASE WHEN expires_at IS NOT NULL AND expires_at <= ? THEN 1 ELSE 0 END) AS expiring,
+           SUM(CASE WHEN expires_at > ? AND expires_at <= ? THEN 1 ELSE 0 END) AS expiring,
            SUM(CASE WHEN user_id IS NULL THEN 1 ELSE 0 END) AS orphaned
     FROM clients
-  `, [nowSec + EXPIRING_SOON_SEC]) ?? { total: 0, suspended: 0, with_limits: 0, expiring: 0, orphaned: 0 };
+  `, [nowSec, nowSec + EXPIRING_SOON_SEC]) ?? { total: 0, suspended: 0, with_limits: 0, expiring: 0, orphaned: 0 };
 
   // Онлайн: последний снимок каждого клиента со свежим handshake.
   const online = queryOne<{ n: number }>(`

@@ -101,6 +101,16 @@ export interface MyClientRecord extends ClientRecord {
   online: boolean;
 }
 
+export interface AdminClientRecord extends ClientRecord {
+  server_id: string;
+  server_name: string;
+  protocol_id: string;
+  protocol_type: ProtocolRecord['type'];
+  protocol_version: string | null;
+  last_handshake: number | null;
+  online: boolean;
+}
+
 // Протокол, на котором текущему пользователю разрешено завести клиента.
 export interface AvailableProtocol {
   id: string;
@@ -355,6 +365,7 @@ export interface ClientStatsResponse {
 }
 
 export const clientsApi = {
+  list: (signal?: AbortSignal) => api.get<AdminClientRecord[]>('/clients', { signal }),
   byProtocol: (protocolId: string) => api.get<ClientRecord[]>(`/clients/protocol/${protocolId}`),
   mine: () => api.get<MyClientRecord[]>('/clients/mine'),
   availableProtocols: () => api.get<AvailableProtocol[]>('/clients/available-protocols'),

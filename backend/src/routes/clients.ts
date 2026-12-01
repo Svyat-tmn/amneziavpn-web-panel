@@ -82,6 +82,37 @@ function loadClient(req: Request, res: Response): Client | null {
 // ─── Всё ниже — только для авторизованных ────────────────────────────────────
 router.use(authMiddleware);
 
+router.get('/', requireAdmin, (_req, res) => {
+  const clients = query<Client & {
+    has_config: number;
+    server_name: string;
+    protocol_type: ProtocolType;
+    protocol_version: string | null;
+    owner_username: string | null;
+  }>(`
+    SELECT c.id, c.name, c.created_at, c.server_id, c.protocol_id,
+           c.expires_at, c.daily_limit_bytes, c.suspended_at, c.config IS NOT NULL AS has_config,
+           s.name AS server_name, p.type AS protocol_type, u.username AS owner_username,
+           CASE WHEN json_valid(p.config) THEN json_extract(p.config, '$.protocolVersion') END AS protocol_version
+    FROM clients c
+    JOIN servers s ON s.id = c.server_id
+    JOIN protocols p ON p.id = c.protocol_id
+    LEFT JOIN users u ON u.id = c.user_id
+    ORDER BY c.name COLLATE NOCASE, c.id
+  `);
+  const now = Math.floor(Date.now() / 1000);
+  const handshakes = lastHandshakes();
+  res.json(clients.map(client => {
+    const lastHandshake = handshakes.get(client.id);
+    return {
+      ...client,
+      ...limitFields(client),
+      last_handshake: lastHandshake ?? null,
+      online: isOnline(lastHandshake, now),
+    };
+  }));
+});
+
 // ─── Endpoints скачивания конфигов (auth через httpOnly cookie) ──────────────
 
 // GET /api/clients/:id/config — скачать оригинальный .conf

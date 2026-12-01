@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import ThemeSelect from '../ThemeSelect';
 
 export interface AuthField {
   name: string;
@@ -28,6 +29,7 @@ export default function AuthForm({ title, sub, fields, submitLabel, onSubmit, er
 
   return (
     <div className="auth-wrap">
+      <div className="auth-theme"><ThemeSelect /></div>
       <div className="auth-box">
         <div className="auth-title">{title}</div>
         <div className="auth-sub">{sub}</div>

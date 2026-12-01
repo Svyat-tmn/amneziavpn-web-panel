@@ -12,7 +12,10 @@ import MyClientsPage from './pages/MyClientsPage';
 import UsersPage from './pages/UsersPage';
 import AuditPage from './pages/AuditPage';
 import DiskPage from './pages/DiskPage';
+import ClientsPage from './pages/ClientsPage';
+import ThemeSelect from './ThemeSelect';
 import './App.css';
+import './workspace.css';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -34,17 +37,22 @@ function Sidebar({ isOpen, onClose, user }: SidebarProps) {
   return (
     <aside className={`sidebar${isOpen ? ' sidebar-open' : ''}`}>
       <div className="sidebar-logo">
-        <div className="logo-text">◈ AMNEZIA</div>
-        <div className="logo-sub">// management panel</div>
+        <span className="brand-mark" aria-hidden="true">A</span>
+        <div className="logo-text">Amnezia<span>VPN Panel</span></div>
       </div>
-      <nav className="sidebar-nav">
+      <nav className="sidebar-nav" aria-label="Основная навигация">
         <div className="nav-section">
-          <div className="nav-section-label">navigation</div>
+          <div className="nav-section-label">Управление</div>
           {isAdmin ? (
             <>
               <Link to="/" className={`nav-link ${location.pathname === '/' ? 'active' : ''}`} onClick={onClose}
+                aria-current={location.pathname === '/' ? 'page' : undefined}
                 title="Общая картина: серверы, клиенты, трафик и предупреждения">
-                <span className="icon">⬡</span> Сводка
+                <span className="icon" aria-hidden="true">▦</span> Сводка
+              </Link>
+              <Link to="/clients" className={`nav-link ${location.pathname === '/clients' ? 'active' : ''}`} onClick={onClose}
+                aria-current={location.pathname === '/clients' ? 'page' : undefined}>
+                <span className="icon" aria-hidden="true">≡</span> Клиенты
               </Link>
               <Link to="/servers" className={`nav-link ${location.pathname.startsWith('/server') ? 'active' : ''}`} onClick={onClose}
                 title="Список VPS: добавить сервер, поставить протоколы, завести клиентов">
@@ -52,19 +60,19 @@ function Sidebar({ isOpen, onClose, user }: SidebarProps) {
               </Link>
               <Link to="/subscriptions" className={`nav-link ${location.pathname === '/subscriptions' ? 'active' : ''}`} onClick={onClose}
                 title="Ссылки-подписки для клиентских приложений и шаблон их содержимого">
-                <span className="icon">📡</span> Подписки
+                <span className="icon" aria-hidden="true">⌁</span> Подписки
               </Link>
               <Link to="/users" className={`nav-link ${location.pathname === '/users' ? 'active' : ''}`} onClick={onClose}
                 title="Пользователи панели: роли, пароли, доступ к протоколам">
-                <span className="icon">👤</span> Пользователи
+                <span className="icon" aria-hidden="true">◎</span> Пользователи
               </Link>
               <Link to="/disk" className={`nav-link ${location.pathname === '/disk' ? 'active' : ''}`} onClick={onClose}
                 title="Что занимает место на VPS и очистка по пунктам">
-                <span className="icon">💾</span> Диск
+                <span className="icon" aria-hidden="true">▤</span> Диск
               </Link>
               <Link to="/audit" className={`nav-link ${location.pathname === '/audit' ? 'active' : ''}`} onClick={onClose}
                 title="Журнал действий: кто что менял, включая неудачные попытки входа">
-                <span className="icon">📋</span> Журнал
+                <span className="icon" aria-hidden="true">≣</span> Журнал
               </Link>
             </>
           ) : (
@@ -76,10 +84,12 @@ function Sidebar({ isOpen, onClose, user }: SidebarProps) {
         </div>
       </nav>
       <div className="sidebar-bottom">
-        <div className="mono text-muted" style={{ fontSize: 11, marginBottom: 8, padding: '0 4px' }}>
-          {user.username} · {isAdmin ? 'admin' : 'user'}
+        <div className="workspace-profile">
+          <span className="profile-avatar" aria-hidden="true">{user.username.slice(0, 1).toLocaleUpperCase()}</span>
+          <div><strong>{user.username}</strong><small>{isAdmin ? 'Администратор' : 'Пользователь'}</small></div>
         </div>
-        <button className="logout-btn" onClick={logout} title="Выйти из панели — сессия закроется, потребуется вход заново">⎋ Sign out</button>
+        <ThemeSelect />
+        <button className="logout-btn" onClick={logout}>Выйти</button>
       </div>
     </aside>
   );
@@ -115,8 +125,8 @@ function PrivateLayout({ children, adminOnly }: PrivateLayoutProps) {
         <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} user={user} />
         <main className="main">
           <div className="mobile-topbar">
-            <button className="hamburger" onClick={() => setSidebarOpen(true)} title="Открыть меню">☰</button>
-            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 700, color: 'var(--accent)' }}>◈ AMNEZIA</span>
+            <button className="hamburger" aria-label="Открыть меню" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen(true)}>☰</button>
+            <span>Amnezia</span>
           </div>
           {children}
         </main>
@@ -139,6 +149,7 @@ export default function App() {
         <Route path="/setup" element={<SetupPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/" element={<PrivateLayout><HomePage /></PrivateLayout>} />
+        <Route path="/clients" element={<PrivateLayout adminOnly><ClientsPage /></PrivateLayout>} />
         <Route path="/servers" element={<PrivateLayout adminOnly><ServersPage /></PrivateLayout>} />
         <Route path="/server/:id" element={<PrivateLayout adminOnly><ServerPage /></PrivateLayout>} />
         <Route path="/subscriptions" element={<PrivateLayout adminOnly><SubscriptionsPage /></PrivateLayout>} />
